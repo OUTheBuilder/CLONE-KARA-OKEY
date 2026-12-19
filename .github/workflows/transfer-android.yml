@@ -23,29 +23,24 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GH_TOKEN }}
 
-      - name: Check out complete source repository
-        uses: actions/checkout@v5
-        with:
-          repository: OUTheBuilder/KARA-OKEY
-          ref: main
-          path: _kara_okey_source
-          fetch-depth: 1
-
-      - name: Replace destination files with the complete source tree
+      - name: Clone complete source repository
         shell: bash
         run: |
           set -euo pipefail
-          test -d _kara_okey_source/.git
-          echo "Source branch: OUTheBuilder/KARA-OKEY main"
-          echo "Removing all tracked and untracked destination working-tree files."
-          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name _kara_okey_source -exec rm -rf {} +
-          echo "Copying every source file and hidden folder."
-          cp -a _kara_okey_source/. .
-          rm -rf _kara_okey_source
-          echo "Destination now contains the complete source working tree."
-          find . -type f -not -path './.git/*' | sort
+          git clone --depth 1 --branch main https://github.com/OUTheBuilder/KARA-OKEY.git "$RUNNER_TEMP/kara-okey-source"
+          echo "Source file count:"
+          find "$RUNNER_TEMP/kara-okey-source" -type f -not -path '*/.git/*' | wc -l
 
-      - name: Commit and push complete replacement
+      - name: Replace every destination file with source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          rsync -av --delete --exclude='.git/' "$RUNNER_TEMP/kara-okey-source/" "$GITHUB_WORKSPACE/"
+          echo "Destination file count after replacement:"
+          find "$GITHUB_WORKSPACE" -type f -not -path '*/.git/*' | wc -l
+          git status --short
+
+      - name: Commit and push replacement
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         shell: bash
@@ -55,9 +50,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          git diff --cached --stat
           if git diff --cached --quiet; then
-            echo "Destination already matches the source repository."
-          else
-            git commit -m "Replace destination with complete KARA-OKEY main repository"
-            git push origin HEAD:main
+            echo "::error::No file changes were staged; refusing to report a mirror without verifying the source copy."
+            exit 1
           fi
+          git commit -m "Replace destination with complete KARA-OKEY main repository"
+          git push origin HEAD:main
