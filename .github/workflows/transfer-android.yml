@@ -66,6 +66,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "GH_TOKEN secret is missing or empty."; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Synchronize with the current destination branch before creating the commit.
@@ -76,10 +78,11 @@ jobs:
             echo "No file changes to commit."
           else
             git commit -m "Transfer Android-only Kara-okay project"
+            # Explicitly authenticate this push with the GH_TOKEN secret.
+            # The token is encoded in memory only and is never printed.
+            AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
             for attempt in 1 2 3; do
-              # actions/checkout already configured authentication using GH_TOKEN.
-              # Reuse that single Authorization header; do not add a duplicate.
-              if git push origin HEAD:main; then
+              if git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:main; then
                 exit 0
               fi
               echo "Push attempt $attempt did not succeed; refreshing main and rebasing."
