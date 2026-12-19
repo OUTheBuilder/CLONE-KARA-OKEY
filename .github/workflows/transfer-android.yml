@@ -76,9 +76,9 @@ jobs:
           else
             git commit -m "Transfer Android-only Kara-okay project"
             for attempt in 1 2 3; do
-              # Authenticate the actual push with the GH_TOKEN secret explicitly.
-              AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
-              if git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:main; then
+              # actions/checkout already configured authentication using GH_TOKEN.
+              # Reuse that single Authorization header; do not add a duplicate.
+              if git push origin HEAD:main; then
                 exit 0
               fi
               echo "Push attempt $attempt did not succeed; refreshing main and rebasing."
