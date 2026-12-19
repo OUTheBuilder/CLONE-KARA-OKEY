@@ -22,6 +22,7 @@ jobs:
           ref: main
           fetch-depth: 0
           token: ${{ github.token }}
+          persist-credentials: false
 
       - name: Clone complete source repository
         shell: bash
@@ -55,5 +56,6 @@ jobs:
             echo "Destination already matches source; no changes to push."
           else
             git commit -m "Replace destination with complete KARA-OKEY main repository"
-            git push origin HEAD:main
+            AUTH_HEADER="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+            git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:main
           fi
