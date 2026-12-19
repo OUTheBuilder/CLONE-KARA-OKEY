@@ -19,6 +19,20 @@ jobs:
           fetch-depth: 0
           token: ${{ secrets.GH_TOKEN }}
 
+      - name: Verify GH_TOKEN write access
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "GH_TOKEN secret is missing or empty."; exit 1; }
+          response="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/OUTheBuilder/CLONE-KARA-OKEY)"
+          can_push="$(printf '%s' "$response" | jq -r '.permissions.push // false')"
+          echo "GH_TOKEN authenticated repository push permission: $can_push"
+          if [ "$can_push" != "true" ]; then
+            echo "GH_TOKEN can access this repository but does not have push permission. Check that this exact token is authorized for OUTheBuilder/CLONE-KARA-OKEY with Contents: Read and write."
+            exit 1
+          fi
+
       - name: Checkout prepared Android source
         uses: actions/checkout@v5
         with:
