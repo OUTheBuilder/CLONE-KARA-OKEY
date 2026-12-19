@@ -12,9 +12,10 @@ jobs:
   transfer:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout destination repository
+      - name: Checkout latest destination main
         uses: actions/checkout@v5
         with:
+          ref: main
           fetch-depth: 0
 
       - name: Checkout prepared Android source
@@ -54,5 +55,6 @@ jobs:
             echo "No file changes to commit."
           else
             git commit -m "Transfer Android-only Kara-okay project"
-            git push
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
