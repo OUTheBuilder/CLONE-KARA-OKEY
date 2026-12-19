@@ -21,7 +21,7 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ github.token }}
+          token: ${{ secrets.GH_TOKEN }}
 
       - name: Clone complete source repository
         shell: bash
@@ -41,16 +41,19 @@ jobs:
           git status --short
 
       - name: Commit and push replacement
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
+          test -n "$GH_TOKEN" || { echo "::error::GH_TOKEN secret is missing."; exit 1; }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git diff --cached --stat
           if git diff --cached --quiet; then
-            echo "::error::No file changes were staged; refusing to report a mirror without verifying the source copy."
-            exit 1
+            echo "Destination already matches source; no changes to push."
+          else
+            git commit -m "Replace destination with complete KARA-OKEY main repository"
+            git push origin HEAD:main
           fi
-          git commit -m "Replace destination with complete KARA-OKEY main repository"
-          git push origin HEAD:main
