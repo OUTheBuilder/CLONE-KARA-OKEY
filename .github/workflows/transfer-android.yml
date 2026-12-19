@@ -59,6 +59,7 @@ jobs:
           done
           rm -rf _android_source
           echo "Transferred Android app source, resources, native libraries, Gradle configuration, and Android build workflow."
+          echo "The Android build configuration is inherited from KARA-OKEY: SDK 35, min SDK 26, Java 17, AGP 8.7.3, Gradle 8.9, Kotlin 2.0.21, and KSP 2.0.21-1.0.28."
           echo "Excluded PC/desktop build files and the packaged ZIP archive."
 
       - name: Commit Android project
